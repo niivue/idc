@@ -5,9 +5,9 @@
     "": {
       "name": "niivue-idc",
       "dependencies": {
-        "@niivue/dcm2niix": "file:./vendor/dcm2niix-8315639.tgz",
-        "@niivue/niivue": "file:./vendor/niivue-de81ece0.tgz",
-        "@niivue/nv-ext-tile": "file:./vendor/nv-ext-tile-de81ece0.tgz",
+        "@niivue/dcm2niix": "1.4.20261122-rc.1",
+        "@niivue/niivue": "1.0.0-rc.303",
+        "@niivue/nv-ext-tile": "1.0.0-rc.216",
       },
       "devDependencies": {
         "playwright": "1.64.1",
@@ -81,15 +81,17 @@
 
     "@esbuild/win32-x64": ["@esbuild/win32-x64@0.25.12", "", { "os": "win32", "cpu": "x64" }, "sha512-alJC0uCZpTFrSL0CCDjcgleBXPnCrEAhTBILpeAp7M/OFgoqtAetfBzX0xM00MUsVVPpVjlPuMbREqnZCXaTnA=="],
 
-    "@niivue/dcm2niix": ["@niivue/dcm2niix@./vendor/dcm2niix-8315639.tgz", {}, "sha512-hsaNaCFDjdo18qabfRiY8g05y5zxtEX+ViVE/7hTZmgOR709Nv+0S9yoAGegfSsD/DpNjXqtRvaXNaWGa23lHA=="],
+    "@niivue/dcm2niix": ["@niivue/dcm2niix@1.4.20261122-rc.1", "", {}, "sha512-631GNK8TKaY7n4KGDYo2TandmoETHUz/lWHrt2OtlXh31aZPBrZQtPMyJMUJnpqEmYiAgCSPmIEquRwrTUMrew=="],
 
-    "@niivue/geotiff-rs": ["@niivue/geotiff-rs@3.1.0-rc.0", "", { "dependencies": { "@petamoriken/float16": "^3.9.3", "lerc": "^3.0.0", "pako": "^2.0.4", "quick-lru": "^6.1.1", "web-worker": "^1.5.0", "xml-utils": "^1.10.2", "zstddec": "^0.2.0" } }, "sha512-mmaU08MDlhpMrMe7f6++6kqV8upfc327z1hmNzOn3TNPoZSbKKzlD1713AxMpj406ocS/EvpsUsmIBJoUhuJig=="],
+    "@niivue/geotiff-rs": ["@niivue/geotiff-rs@3.1.0-rc.2", "", { "dependencies": { "@petamoriken/float16": "^3.9.3", "lerc": "^3.0.0", "pako": "^2.0.4", "quick-lru": "^6.1.1", "web-worker": "^1.5.0", "xml-utils": "^1.10.2", "zstddec": "^0.2.0" } }, "sha512-DTgLPtoTHQK522ddNg/LSHYYc17qd77UoJQa6Eq4tpPQvXf5vmS2qITwuLJyhS+4b6xXeEuxrAKn9tofilCffA=="],
 
-    "@niivue/niivue": ["@niivue/niivue@./vendor/niivue-de81ece0.tgz", { "dependencies": { "cbor-x": "^1.6.0", "clipper2-ts": "^2.0.1-13", "earcut": "^3.0.2", "gl-matrix": "^3.4.4", "nifti-reader-js": "^0.8.1" }, "peerDependencies": { "@webgpu/types": ">=0.1.69" } }, "sha512-B/2BYjB1r6hkWvGtrVLuqOlkL1TCmP4hEJapyIX5s6NC1C2XcQD2VMXLclGYd+iPhfDPBuu99wgkfExpNFkbbg=="],
+    "@niivue/niivue": ["@niivue/niivue@1.0.0-rc.303", "", { "dependencies": { "@niivue/uikit": "^1.0.0-rc.258", "cbor-x": "^1.6.0", "clipper2-ts": "^2.0.1-13", "earcut": "^3.0.2", "gl-matrix": "^3.4.4", "nifti-reader-js": "^0.8.1" }, "peerDependencies": { "@webgpu/types": ">=0.1.69" } }, "sha512-yZj+ob9+M9rYA13QYcq+9ZheBJdK8Id2Qmkeyt0Eis3O9Gd2vchUq7dyDjPIEJrSlnMVeXvmu0Evot/6sWTaPQ=="],
 
-    "@niivue/nv-ext-tile": ["@niivue/nv-ext-tile@./vendor/nv-ext-tile-de81ece0.tgz", { "dependencies": { "@niivue/geotiff-rs": "3.1.0-rc.0", "@niivue/zarrita-rs": "0.7.5-rc.1" }, "peerDependencies": { "@niivue/dcm2niix": "^1.4.20261105-rc.3", "@niivue/niivue": "^1.0.0-rc.215" }, "optionalPeers": ["@niivue/dcm2niix"] }, "sha512-2qIhR4QLM6T1AKI8/Darrwlevldr9UXebPWwbEEaRHWMOpVYr+GbIGAmkQNOt2Sxn/2gZPzeesEyK1rIBSo8WQ=="],
+    "@niivue/nv-ext-tile": ["@niivue/nv-ext-tile@1.0.0-rc.216", "", { "dependencies": { "@niivue/geotiff-rs": "3.1.0-rc.2", "@niivue/zarrita-rs": "0.7.5-rc.2" }, "peerDependencies": { "@niivue/dcm2niix": "^1.4.20261105-rc.3", "@niivue/niivue": "^1.0.0-rc.303" }, "optionalPeers": ["@niivue/dcm2niix"] }, "sha512-Q+Q1QFVVl5YnD7NkuiYlnTiPF0bTV/lRYzu8Tlnr77rX6qT+NmsQJEpt4xBJDgbVx6ZfvxCuH89nPtGHtqOV5g=="],
 
-    "@niivue/zarrita-rs": ["@niivue/zarrita-rs@0.7.5-rc.1", "", { "dependencies": { "@zarrita/storage": "^0.2.0", "numcodecs": "^0.3.2" } }, "sha512-GkZ5uqObf72fWvAK5wyixdRoTs/PB6s2Wh72uShyqA1N4Tki05SOdkKy8CQVPhs0h/OqUubJi1lUWTkKY4tZbA=="],
+    "@niivue/uikit": ["@niivue/uikit@1.0.0-rc.258", "", { "peerDependencies": { "@webgpu/types": ">=0.1.69" } }, "sha512-UL9GeS+L/mJC+R7+wGpJHJhkZYT06NTIk3UJEFZC7Jl6SEomuWXjFK+xoSs2XTCg/0zraxJ+qU1KUcIsb2QCLA=="],
+
+    "@niivue/zarrita-rs": ["@niivue/zarrita-rs@0.7.5-rc.2", "", { "dependencies": { "@zarrita/storage": "^0.2.0", "numcodecs": "^0.3.2" } }, "sha512-o3WXPB7/PkUMjdkAuMKEaieyS4f7uY+guKMumWe0sOQuogDhjjUdp1ow7BUAzSJRF8knrRM7J7YRuoMPgiYJJw=="],
 
     "@petamoriken/float16": ["@petamoriken/float16@3.9.3", "", {}, "sha512-8awtpHXCx/bNpFt4mt2xdkgtgVvKqty8VbjHI/WWWQuEw+KLzFot3f4+LkQY9YmOtq7A5GdOnqoIC8Pdygjk2g=="],
 

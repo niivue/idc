@@ -1,9 +1,8 @@
 import { convert, type Series as Converted } from '@niivue/dcm2niix'
-import NiiVue, { createSlideView, lookupColorMap, NVSlide, SHOW_RENDER, SLICE_TYPE, type SlideView, VOLUME_RENDER_MODE } from '@niivue/niivue'
+import NiiVue, { CINEMATIC_CT_PRESETS, createSlideView, NVSlide, SHOW_RENDER, SLICE_TYPE, type SlideView, VOLUME_RENDER_MODE } from '@niivue/niivue'
 import { DicomWebWsiSource, indexDicomWsiMetadata, registerDcm2niixDecoders } from '@niivue/nv-ext-tile/dicom'
-import ctCinematic from './ct_cinematic.json'
 import { dicomWindow, fetchSeries, isUid, type Selection, type Series, select, seriesUrl, studySeries, unsupported } from './idc'
-import { type Segment, segColormaps } from './seg'
+import { type Segment, segColormap } from './seg'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const statusEl = $('status')
@@ -14,7 +13,7 @@ const outlineEl = $<HTMLInputElement>('outline')
 const cinematicEl = $<HTMLInputElement>('cinematic')
 const slidePathEl = $<HTMLSelectElement>('slidePath')
 
-// WebGPU (WebGL2 fallback): WebGL2 cinematic loses label materials when entered after volumes load (core bug, see PLAN.md).
+// WebGPU when available: cinematic frames ~1.6x faster than WebGL2 (review-log 2026-12-18).
 const hasWebGPU = !!(await (navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown> } }).gpu?.requestAdapter())
 const nv = new NiiVue({ backend: hasWebGPU ? 'webgpu' : 'webgl2', backgroundColor: [0, 0, 0, 1] })
 await nv.attachToCanvas($<HTMLCanvasElement>('gl'))
@@ -24,15 +23,14 @@ nv.showRender = SHOW_RENDER.ALWAYS
 nv.isLegendToggleEnabled = true
 Object.assign(globalThis, { nv }) // console/e2e handle
 registerDcm2niixDecoders() // JPEG 2000 / JPEG-LS slide tiles and ICC colour; workers load on first use
-nv.addColormap('ct_cinematic', ctCinematic) // CT transfer function from NiiVue's cinematic example
-nv.volumeCinematic = { ao: 0.9, aoRadiusMM: 20 } // settings suggested by the TotalSegmentator table
-let baseWindow: { calMin: number; calMax: number } | undefined
+// Cinematic-only CT transfer function (2D keeps grey + DICOM window); labels tint and gate it.
+nv.addColormap('cr_ct_mod', CINEMATIC_CT_PRESETS.cr_ct_mod)
+nv.volumeCinematic = { ao: 0.9, aoRadiusMM: 20, isDeferredLighting: true } // ~6x faster frames, same look on the anchor
 
 let study = ''
 let all: Series[] = []
 let shown: Selection | undefined
 let baseFrameOfRef: unknown
-let segCmap = '' // flat label colormap of the shown SEG; `-3d` adds materials
 let segSummary = ''
 let splitNote = ''
 let active: AbortController | undefined
@@ -173,7 +171,6 @@ async function load(requested: string | undefined, ac: AbortController) {
       showCanvas(false) // leaving a slide only once the new image is ready
       await nv.loadVolumes([vol])
       rendered(timing, tr)
-      baseWindow = { calMin: vol.calMin, calMax: vol.calMax }
       shown = { base: sel.base }
       baseFrameOfRef = out.json?.FrameOfReferenceUID
       segPanel.hidden = true
@@ -191,9 +188,7 @@ async function load(requested: string | undefined, ac: AbortController) {
       const refs = out.json?.ReferencedSeriesInstanceUID // every referenced series (a SEG may derive from several)
       if (!(Array.isArray(refs) && refs.includes(sel.base.uid)) || out.json?.FrameOfReferenceUID !== baseFrameOfRef)
         throw new Error('Segmentation does not reference the image shown (series or frame of reference differs)')
-      const maps = segColormaps(segs, lookupColorMap('totalsegmentator'))
-      const cmap = nv.addColormap(`seg-${sel.seg.uid}`, maps.flat)
-      nv.addColormap(`seg-${sel.seg.uid}-3d`, maps.cinematic)
+      const cmap = nv.addColormap(`seg-${sel.seg.uid}`, segColormap(segs))
       const tr = performance.now()
       const vol = await nv.prepareVolume({
         url: out.image,
@@ -206,8 +201,7 @@ async function load(requested: string | undefined, ac: AbortController) {
       await nv.addVolume(vol)
       rendered(timing, tr)
       shown = sel
-      segCmap = cmap
-      segSummary = `${segs.length} segments (${maps.matched} with 3D materials)`
+      segSummary = `${segs.length} segments`
       segPanel.hidden = false
     }
     if (signal.aborted) return
@@ -244,29 +238,22 @@ function syncUi() {
   )
 }
 
-/** Cinematic: full-canvas path-traced render with per-segment materials; off: MPR + 3D. */
+/** Cinematic: full-canvas path-traced render, tinted by the SEG's labels; off: MPR + 3D. */
 function setCinematic(on: boolean) {
-  const hasSeg = nv.volumes.length > 1
   nv.volumeRenderMode = on ? VOLUME_RENDER_MODE.CINEMATIC : VOLUME_RENDER_MODE.COMPOSITE
   nv.sliceType = on ? SLICE_TYPE.RENDER : SLICE_TYPE.MULTIPLANAR
-  if (!nv.volumes.length) return
-  // The base colormap is the transfer function in cinematic mode; 2D slices keep grey + DICOM window.
-  nv.setVolume(0, on ? { colormap: 'ct_cinematic', calMin: ctCinematic.min, calMax: ctCinematic.max } : { colormap: 'gray', ...baseWindow })
-  if (hasSeg) {
-    nv.setVolume(1, { colormap: `${segCmap}${on ? '-3d' : ''}` })
-    nv.volumeCinematic = { labelMode: 'only' }
-  } else nv.volumeCinematic = { labelMode: 'unlabeled' } // CT alone: the transfer function shows everything
+  nv.volumeCinematic = { colormap: 'cr_ct_mod', labelMode: nv.volumes.length > 1 ? 'only' : 'unlabeled' }
 }
 cinematicEl.onchange = () => setCinematic(cinematicEl.checked)
-// The transfer function is in Hounsfield units, and WebGL2 cinematic loses label materials (see PLAN.md).
+// The transfer function is in Hounsfield units.
 function gateCinematic() {
-  const ok = hasWebGPU && shown?.base.modality === 'CT'
+  const ok = shown?.base.modality === 'CT'
   if (!ok && cinematicEl.checked) {
     cinematicEl.checked = false
     setCinematic(false)
   }
   cinematicEl.disabled = !ok
-  cinematicEl.parentElement!.title = ok ? '' : hasWebGPU ? 'CT only' : 'Needs WebGPU'
+  cinematicEl.parentElement!.title = ok ? '' : 'CT only'
 }
 gateCinematic()
 opacityEl.oninput = () => nv.volumes.length > 1 && nv.setVolume(1, { opacity: Number(opacityEl.value) })

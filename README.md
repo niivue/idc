@@ -19,7 +19,7 @@ Static, read-only viewer for [Imaging Data Commons](https://portal.imaging.datac
 
 | Object | Support |
 |---|---|
-| CT, MR, PT, … with `regularly_spaced_3d_volume` | Multiplanar + 3D, DICOM window, optional cinematic 3D (CT, WebGPU) |
+| CT, MR, PT, … with `regularly_spaced_3d_volume` | Multiplanar + 3D, DICOM window, optional cinematic 3D (CT; NiiVue's `cr_ct_mod` transfer function, tinted by the SEG) |
 | SEG, BINARY, non-overlapping | Label overlay: native legend (click box: hide/show; double-click: solo), opacity, outline; reference and FrameOfReference must match the image |
 | SM (slides), compressed tiles (JPEG, JPEG 2000, JPEG-LS) | Tiled pan/zoom via DICOMweb; picker for optical paths / focal planes |
 | SEG FRACTIONAL / LABELMAP, SEG on a slide | Via link: image shown, overlay refused with the reason (URL then names the image). In the selector: listed, not selectable |
@@ -73,18 +73,6 @@ Browser checks (Playwright; need a running server, URL as argument, default `htt
 
 Pages: `.github/workflows/pages.yml` builds and deploys on push to `main` (https://niivue.github.io/idc/).
 
-## Unreleased dependencies (`vendor/`)
+## Dependencies
 
-Until npm releases carry these changes, the app installs local builds:
-
-| File | sha256 | Source |
-|---|---|---|
-| `dcm2niix-8315639.tgz` | `51f5f433…82b5ce8f` | dcm2niix `idc/seg-refs` 8315639 (6e8c84f, 4843716, 8315639 on `development` 67379e8, SEG → label NIfTI): sidecar FrameOfReferenceUID and `ReferencedSeriesInstanceUID` array (every series in ReferencedSeriesSequence, incl. (0008,1200)) |
-| `niivue-de81ece0.tgz` | `52cd7393…6f6cf087` | mono `idc/seg-materials` (c9f52e55 + 794113f6): bundled `totalsegmentator` table, TotalSegmentator v2 `total` IDs, SNOMED codes, materials |
-| `nv-ext-tile-de81ece0.tgz` | `732bb709…d8bbc313` | same branch, de81ece0: WADO-RS JPEG tiles request their stored transfer syntax |
-
-Full hashes: `shasum -a 256 vendor/*.tgz`.
-
-Rebuild: dcm2niix `cd js && PIXI_PROJECT_ROOT=<checkout with built openjpeg-2.5.3> npm run build && npm pack` with emscripten 3.1.58 (pixi env; Homebrew emscripten 7 fails to link); mono `bun run build && bun pm pack` in `packages/niivue` and `packages/nv-ext-tile`. Rename the packs to `vendor/<pkg>-<commit>.tgz`, update `package.json`, run `bun install` (bun.lock integrity).
-
-Release order: npm releases must contain dcm2niix 8315639 (without it every SEG fails the reference check in `src/main.ts`, which expects the array), the mono table commits (else no 3D materials) and the nv-ext-tile fix (else Safari shows JPEG slides blank).
+npm releases, pinned exactly: `@niivue/niivue` 1.0.0-rc.303, `@niivue/nv-ext-tile` 1.0.0-rc.216 (`next` tag), `@niivue/dcm2niix` 1.4.20261122-rc.1 (`rc` tag). dcm2niix `latest` (1.4.20261029) lacks the SEG sidecar's `FrameOfReferenceUID` and `ReferencedSeriesInstanceUID` array, so every SEG would fail the reference check in `src/main.ts`; nv-ext-tile rc.216 also requires dcm2niix ≥ 1.4.20261105-rc.3.

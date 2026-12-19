@@ -11,27 +11,28 @@ Static, read-only viewer for [Imaging Data Commons](https://portal.imaging.datac
 ```
 ?StudyInstanceUIDs=<study>                                  image + one auto-selected SEG
 ?StudyInstanceUIDs=<study>&SeriesInstanceUIDs=<series>      that series (a SEG brings its image)
+&view=axial|sagittal|coronal|render                        optional view (default A+C+S+R)
+&mode=classic|cinematic-better                              optional 3D render mode for A+C+S+R and Render (default cinematic)
 ```
 
-`seriesInstanceUID` is accepted as an alias. One study and one series per link. An agent that found a UID through IDC discovery can build this link directly. See IDC's [AI assistants and agents](https://learn.canceridc.dev/ai-assistants/agents) guide for its MCP server (`https://api.imaging.datacommons.cancer.gov/mcp`), agent skill, idc-index and the v3 REST/SQL API.
+`seriesInstanceUID` is accepted as an alias. The View and Mode menus write `view=` and `mode=` into the URL, so a copied link reopens the same view; Cinematic is offered for CT and MR, otherwise the mode falls back to Classic. One study and one series per link. An agent that found a UID through IDC discovery can build this link directly. See IDC's [AI assistants and agents](https://learn.canceridc.dev/ai-assistants/agents) guide for its MCP server (`https://api.imaging.datacommons.cancer.gov/mcp`), agent skill, idc-index and the v3 REST/SQL API.
 
 ## What is shown
 
 | Object | Support |
 |---|---|
-| CT, MR, PT, … with `regularly_spaced_3d_volume` | Multiplanar + 3D, DICOM window, optional cinematic 3D (CT; NiiVue's `cr_ct_mod` transfer function, tinted by the SEG) |
+| CT, MR, PT, … with `regularly_spaced_3d_volume` | Axial, Sagittal, Coronal, A+C+S+R or Render, DICOM window (CT opens in OHIF's soft-tissue window W 400 C 40), colormap menu, CT window presets (OHIF's), clip plane menu; Cinematic 3D (the default mode; faster: deferred lighting; better: per-ray lighting) for CT (looks: labels via `cr_ct_mod`, soft tissue, skin + bone, bone, angio) and MR (transfer function fitted to the scan) |
 | SEG, BINARY, non-overlapping | Label overlay: native legend (click box: hide/show; double-click: solo), opacity, outline; reference and FrameOfReference must match the image |
-| SM (slides), compressed tiles (JPEG, JPEG 2000, JPEG-LS) | Tiled pan/zoom via DICOMweb; picker for optical paths / focal planes |
+| SM (slides): JPEG, JPEG 2000, JPEG-LS or uncompressed tiles | Tiled pan/zoom via DICOMweb; minimap; left drag pan, contrast box or zoom box (menu), right drag zoom box; picker for optical paths / focal planes |
 | SEG FRACTIONAL / LABELMAP, SEG on a slide | Via link: image shown, overlay refused with the reason (URL then names the image). In the selector: listed, not selectable |
 | Overlapping BINARY SEG | Overlay fails with dcm2niix's error; image stays |
-| SM with uncompressed frames | Refused (nv-ext-tile indexes compressed tiles only) |
-| Localizers, irregular series, SR, RTSTRUCT, … | Listed, not selectable, with the reason |
+| 2D images (CR, DX, MG, US), localizers, irregular series, SR, RTSTRUCT, … | Listed, not selectable, with the reason (a 2D-only study opens to "No viewable series in this study") |
 
-Licence and source DOI are shown for the image and the SEG. Large SM objects in S3 have no frame offset table, which is why slides come from the DICOMweb proxy.
+Window width/centre is shown over the image (lower left, as OHIF). A one-line status bar at the bottom shows the pointer position and value (slide: pixel sample; the crosshair's when the pointer leaves) with the SEG label on the left, and the licence and source DOI of the image and the SEG on the right. Large SM objects in S3 have no frame offset table, which is why slides come from the DICOMweb proxy.
 
 ## Slide metadata and the effective manifest
 
-DICOM WSI has no required separate manifest, and the first DICOM instance is not a master index. Each instance describes its own frames; a slide's resolution levels and tiles can span several instances. This organization is independent of pixel compression (this viewer currently supports compressed frames only).
+DICOM WSI has no required separate manifest, and the first DICOM instance is not a master index. Each instance describes its own frames; a slide's resolution levels and tiles can span several instances. This organization is independent of pixel compression.
 
 Fetch metadata for **all instances in the series** with `GET <DICOMweb-base>/studies/<studyUID>/series/<seriesUID>/metadata`. For IDC, using the chosen `studyUid` and `seriesUid`:
 
@@ -71,7 +72,7 @@ Browser checks (Playwright; need a running server, URL as argument, default `htt
 
 `tools/verify_seg.py` decodes a SEG independently (pydicom) and compares it with dcm2niix's label NIfTI in patient space; `tools/seg_points.py` and `tools/make_fixture.py` build the e2e fixtures (Python: numpy, pydicom, nibabel, scipy, highdicom). The anchor DICOM and conversions they read live in the gitignored `data/`.
 
-Pages: `.github/workflows/pages.yml` builds and deploys on push to `main` (https://niivue.github.io/idc/).
+Pages: `.github/workflows/pages.yml` builds, runs `bun test src` and `e2e/offline.mjs` on the built `dist/`, and deploys on push to `main` (https://niivue.github.io/idc/).
 
 ## Dependencies
 

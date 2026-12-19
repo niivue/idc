@@ -81,3 +81,30 @@ Cinematic (`nv.cinematicFrameMs`, mean of first 10 refinement frames, labels onl
 Shipped: WebGPU when available, `isDeferredLighting: true` (new in rc.303): ~6.6x faster cinematic frames than main (31.8 → 4.8 ms measured in-app), same look. WebGL2 cinematic now colours labels (black on main), so the WebGPU gate is removed. Visual change vs main: lung lobes render as opaque tinted surfaces (main's table made them dark and translucent); everything else matches (cmp-main/cmp-branch screenshots, same camera). `labelMode: 'unlabeled'` (nv-ohif's default) shows only the skin surface here, so `only` stays.
 
 Checks, built app under `/idc/` (vite preview): GPU offline 7, slides 13, live 17; headless offline 6, slides 11; WebKit offline 6; cinematic 6; all pass. Unit 4 pass; fresh `bun install --frozen-lockfile` + build pass. Real Safari 27.2 (safaridriver, dev server): both slides open and anchor CT+SEG loads (74 segments); screenshots blank because the screen was locked, so Safari is functionally, not visually, checked, and cinematic was not toggled there.
+
+## Portal track V2–V5 2026-12-18
+Evidence in `~/src/mono/scratch/idc-viewer/` (v2–v5.md). Built dist at /idc/: offline 10 (headless, WebKit), 11 (GPU); live 17 (GPU), 16 (WebKit); slide 13 (GPU), 11 (WebKit); cinematic 10. Real-GPU matrix (9 cases × WebGPU/WebGL2) and real Safari (9 cases, WebGPU) clean; WebGL2 cinematic labels coloured. Cinematic frame ms (anchor/MR): WebGPU 4.9/3.2, WebGL2 7.6/3.9, Safari 13.7/5.9.
+
+## Audit round 1 2026-12-18
+Codex P1×2, P3 fixed; P2 cart Limited and compare metric → Discuss. Regressions: slide.mjs picker after a 503 switch (FAIL on the old code, ok now); live.mjs FRACTIONAL window (0–1.884). After fixes (dist c96ee8b56fd4): unit 4, offline 10/10/11, cinematic 10, slide 14, live 18; wrapper smoke 18/18.
+
+## Audit round 2 2026-12-18
+Codex: no new findings. Fixed queue recovery, data-range window check and the startup view-menu state. Compare rerun (explicit series, main viewport): CT OHIF 1761 / NiiVue 2826 ms warm; MR OHIF 1457 / SlicerRAD 667 / NiiVue 437; SM Slim 2198 / NiiVue 880. After fixes: unit 4, offline 10/10/11, cinematic 10, slide 14, live 18.
+
+## Audit round 3 2026-12-18
+Codex: viewer clean (fresh build byte-identical to 00bdddc635bd; unit, offline, harness 62/62 reproduced). Wrapper P2/P3 fixed; compare rerun in scratch v4.md "Compare, round 3". E1 stays Discuss. App code unchanged this round.
+
+## Audit round 4 2026-12-19 (viewer controls)
+Codex: 4 bugs fixed (look reset on Back, stale SEG label, preset deselect via "Custom window", stale slide sample). Internal review: slide listener guard, cmap/preset disabled during load, legacy `view=cinematic` dropped, MR colormap only built in Cinematic. Details: ~/src/mono-idc-viewer/audit_response.md "Round 4". After: offline 11, cinematic 12, slide 14 (GPU); live 18 and WebKit 11 before the review edits.
+
+## Audit round 5 2026-12-19 (clip, default mode, brain example)
+Codex round 7 had 6 items, all fixed. Label looks now mirror NiiVue's `findLabelVolume` grid rule (dimsRAS + frac2mm), checked on Codex's offset fixture. Fixed `#loc` clearing (cleared in `show()`), the slide sample on wheel, and a dragged clip plane blanking the menu. The v5 matrix cases and the CT screenshot were updated. The review agent's clip-listener fix uses the event's plane. Details: ~/src/mono-idc-viewer/audit_response.md "Round 5". Final dist 962a59df852d: offline 11, cinematic 12; slide 14, live 18 and WebKit 11 one edit earlier.
+
+## Audit round 6 2026-12-19 (clip plane re-review)
+Codex round 8: "Clip: none" kept a cut after ⌘A (the active plane moved to 1). A menu pick now resets the active plane to 0 and calls `setClipPlanes([preset])`. An independent re-review led to the menu being worked out from all planes plus depth, with `currentClipPlaneIndex` synced for "c". All sequences verified in WebGPU and WebGL2. Final dist df4bb23d5a97: offline 12, cinematic 12.
+
+## Audit round 7 2026-12-19 (Codex rounds 9–11)
+P2 stale pointer-leave cache: cleared in `showCanvas` and on SEG removal; the offline removal check now covers a click during the switch followed by leaving the slices (fails without the fix). P3: the clip listener uses |depth| > 1 for off, as NiiVue does (planes start at −2). An independent re-review found no defects. Dist 58459c18a1f2: unit 4, offline 12+12 (WebKit), GPU cinematic 12, live 18, slide 14.
+
+## Audit round 8 2026-12-19 (final)
+Codex round 12: no findings; real Safari/WebGPU/WebGL2 matrix reviewed. The showstopper scan found none; a stale readout comment was fixed. Committed for a PR to main (Pages deploys on merge).

@@ -47,5 +47,17 @@ noErrors()
   await page.screenshot({ path: `${process.env.SHOT ?? 'slide-shot'}-fluor.png` })
   noErrors()
 }
+// A failed series switch keeps this slide; its picker must still switch channel (audit V6 P1).
+{
+  const other = '1.3.6.1.4.1.5962.99.1.1999891937.339225835.1655562333665.4.0'
+  await page.route(`**/series/${other}/metadata`, (r) => r.fulfill({ status: 503 }))
+  await page.selectOption('#series', other)
+  await page.waitForFunction(() => document.body.dataset.shown && /HTTP 503/.test(document.getElementById('status').textContent), null, { timeout: 60000 })
+  const before = frames
+  await page.selectOption('#slidePath', '0')
+  await page.waitForTimeout(4000)
+  check(frames > before, `after a failed switch the picker still fetches its path (${frames - before} frames)`)
+  await page.unroute(`**/series/${other}/metadata`)
+}
 await browser.close()
 done()

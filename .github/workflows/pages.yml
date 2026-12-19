@@ -6,22 +6,35 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 jobs:
-  deploy:
+  # Test and build without deploy rights; the e2e step installs packages (sudo apt) and runs a server.
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun test src
       - run: bun run build
+      - run: bunx playwright install --with-deps chromium
+      - name: Offline e2e on the built dist (fixture, no IDC traffic)
+        timeout-minutes: 5
+        run: |
+          bunx vite preview --base /idc/ --port 4173 --strictPort &
+          until curl -sf http://localhost:4173/idc/ >/dev/null; do sleep 0.5; done
+          node e2e/offline.mjs http://localhost:4173/idc/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4

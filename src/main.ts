@@ -190,7 +190,8 @@ nv.addEventListener('slicePointerMove', (e) => {
 nv.addEventListener('slicePointerLeave', () => (locOut.textContent = crosshairText))
 
 function status(msg: string, error = false) {
-  statusEl.textContent = msg
+  statusEl.textContent = msg.replace(/\n+/g, ' · ') // one truncated line in the status bar
+  statusEl.title = msg // the tooltip keeps the line breaks
   statusEl.classList.toggle('error', error)
 }
 

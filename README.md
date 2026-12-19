@@ -21,7 +21,7 @@ Static, read-only viewer for [Imaging Data Commons](https://portal.imaging.datac
 
 | Object | Support |
 |---|---|
-| CT, MR, PT, … with `regularly_spaced_3d_volume` | Axial, Sagittal, Coronal, A+C+S+R or Render, DICOM window (CT opens in OHIF's soft-tissue window W 400 C 40), colormap menu, CT window presets (OHIF's), clip plane menu; Cinematic 3D (the default mode; faster: deferred lighting; better: per-ray lighting) for CT (looks: labels via `cr_ct_mod`, soft tissue, skin + bone, bone, angio) and MR (transfer function fitted to the scan) |
+| CT, MR, PT, … with `regularly_spaced_3d_volume` | Axial, Sagittal, Coronal, A+C+S+R or Render, DICOM window (CT opens in OHIF's soft-tissue window W 400 C 40), colormap menu, CT window presets (OHIF's), clip plane menu; Cinematic 3D (the default mode; faster: deferred lighting; better: per-ray lighting) for CT (looks: labels via `cr_ct_mod` or skin + bone, soft tissue, skin + bone, bone, angio) and MR (transfer function fitted to the scan) |
 | SEG, BINARY, non-overlapping | Label overlay: native legend (click box: hide/show; double-click: solo), opacity, outline; reference and FrameOfReference must match the image |
 | SM (slides): JPEG, JPEG 2000, JPEG-LS or uncompressed tiles | Tiled pan/zoom via DICOMweb; minimap; left drag pan, contrast box or zoom box (menu), right drag zoom box; picker for optical paths / focal planes |
 | SEG FRACTIONAL / LABELMAP, SEG on a slide | Via link: image shown, overlay refused with the reason (URL then names the image). In the selector: listed, not selectable |

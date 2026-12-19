@@ -403,6 +403,8 @@ function looks(): Look[] {
   if (!ct && shown?.base.modality !== 'MR') return []
   const tinted = ct ? () => 'cr_ct_mod' : mrColormap
   const labelLooks: Look[] = [['Labels only', tinted, 'only'], ['Labels + unlabeled', tinted, 'unlabeled']]
+  // Low-fat chest CTs (NLST) stay opaque under cr_ct_mod; skin + bone opens the unlabeled tissue so the labels show.
+  if (ct) labelLooks.push(['Labels + skin/bone', () => 'cr_skin_bone', 'unlabeled'])
   const plainLooks: Look[] = ct
     ? [['CT (cr_ct_mod)', () => 'cr_ct_mod', 'none'], ['Skin + bone', () => 'cr_skin_bone', 'none'], ['Bone', () => 'cr_bone', 'none'], ['Angio', () => 'cr_angio', 'none']]
     : [['Greyscale', mrColormap, 'none']]

@@ -40,6 +40,19 @@ const labels = await labelsAt(page, fx.points)
 check(fx.points.every((p, i) => labels[i] === p.label), `labels at off-centre points: ${labels.map((l) => l || '(none)').join(', ')}`)
 const soft = await page.evaluate(() => [document.getElementById('wlPreset').value, nv.volumes[0].calMin, nv.volumes[0].calMax].join())
 check(soft === 'Soft tissue,-160,240', `CT opens in the soft-tissue window (${soft})`)
+// Codex round 14: a long one-line status widened the grid column, so the canvas and legend overflowed.
+const widths = await page.evaluate(() => {
+  const w = () => document.querySelector('main').getBoundingClientRect().width
+  const before = w()
+  const s = document.getElementById('status')
+  const text = s.textContent
+  s.textContent = 'Segmentation: '.repeat(80)
+  const after = w()
+  s.textContent = text
+  return [before, after, innerWidth].join()
+})
+const [mainBefore, mainAfter, viewport] = widths.split(',').map(Number)
+check(mainAfter === mainBefore && mainAfter <= viewport, `a long status keeps the canvas width (${widths})`)
 await page.selectOption('#wlPreset', 'Lung')
 const lung = await page.evaluate(() => [nv.volumes[0].calMin, nv.volumes[0].calMax, document.getElementById('wl').textContent].join())
 check(lung === '-1350,150,W 1500  C -600', `CT window preset sets the window and its readout (${lung})`)

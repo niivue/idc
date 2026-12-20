@@ -6,6 +6,7 @@ import NiiVue, {
   DRAG_MODE,
   formatSlideSample,
   getVoxelValue,
+  lookupColorMap,
   type NVSlidePoint,
   NVSlide,
   SHOW_RENDER,
@@ -16,7 +17,7 @@ import NiiVue, {
 import { attachSlideMinimap } from '@niivue/niivue/uikit'
 import { DicomWebWsiSource, indexDicomWsiMetadata, registerDcm2niixDecoders } from '@niivue/nv-ext-tile/dicom'
 import { dicomWindow, fetchSeries, isUid, type Selection, type Series, select, seriesUrl, studySeries, unsupported } from './idc'
-import { type Segment, segColormap } from './seg'
+import { type Segment, segColormaps } from './seg'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const statusEl = $('status')
@@ -74,6 +75,7 @@ let all: Series[] = []
 let shown: Selection | undefined
 let baseFrameOfRef: unknown
 let segSummary = ''
+let segMaterials = false // the shown SEG has a `-3d` colormap: per-segment cinematic materials by SNOMED code
 let splitNote = ''
 let active: AbortController | undefined
 let pathAc: AbortController | undefined // pending optical-path open
@@ -308,7 +310,11 @@ async function load(requested: string | undefined, ac: AbortController) {
       const refs = out.json?.ReferencedSeriesInstanceUID // every referenced series (a SEG may derive from several)
       if (!(Array.isArray(refs) && refs.includes(sel.base.uid)) || out.json?.FrameOfReferenceUID !== baseFrameOfRef)
         throw new Error('Segmentation does not reference the image shown (series or frame of reference differs)')
-      const cmap = nv.addColormap(`seg-${sel.seg.uid}`, segColormap(segs))
+      const maps = segColormaps(segs, lookupColorMap('totalsegmentator'))
+      const cmap = nv.addColormap(`seg-${sel.seg.uid}`, maps.flat)
+      // Materials (HU gradient ramps) only on CT, for SEGs the table knows: unmatched rows take a CT soft-tissue default.
+      segMaterials = sel.base.modality === 'CT' && maps.matched > 0
+      if (segMaterials) nv.addColormap(`seg-${sel.seg.uid}-3d`, maps.cinematic)
       const tr = performance.now()
       const vol = await nv.prepareVolume({
         url: out.image,
@@ -321,7 +327,7 @@ async function load(requested: string | undefined, ac: AbortController) {
       await nv.addVolume(vol)
       rendered(timing, tr)
       shown = sel
-      segSummary = `${segs.length} segments`
+      segSummary = `${segs.length} segments${segMaterials ? ` (${maps.matched} with 3D materials)` : ''}`
       segPanel.hidden = false
     }
     if (signal.aborted) return
@@ -382,10 +388,9 @@ function mrColormap(): string {
 }
 
 /**
- * Cinematic label materials need the SEG on the image's grid. A SEG holding only its labelled frames
- * (UPENN-GBM: 61 of 208 slices) still overlays in 2D, resampled, but cannot tint the render.
+ * The hover readout reads the SEG at the image's voxel, so it needs the same grid. (Cinematic does not:
+ * NiiVue resamples a SEG holding only its labelled frames, e.g. UPENN-GBM's 61 of 208 slices.)
  */
-// ponytail: no label looks for such a SEG; pad it onto the image grid if they matter there.
 function labelsOnGrid(): boolean {
   // As NiiVue's findLabelVolume (view/NVCinematic.ts; not exported): same RAS dims and voxel placement.
   const [img, seg] = nv.volumes
@@ -409,7 +414,7 @@ function looks(): Look[] {
   const plainLooks: Look[] = ct
     ? [['CT (cr_ct_mod)', () => 'cr_ct_mod', 'none'], ['Skin + bone', () => 'cr_skin_bone', 'none'], ['Bone', () => 'cr_bone', 'none'], ['Angio', () => 'cr_angio', 'none']]
     : [['Greyscale', mrColormap, 'none']]
-  return labelsOnGrid() ? [...labelLooks, ...plainLooks] : plainLooks
+  return nv.volumes.length > 1 ? [...labelLooks, ...plainLooks] : plainLooks
 }
 
 /** Apply the view, mode and look menus; an unavailable Cinematic falls back to Classic. */
@@ -429,6 +434,11 @@ function applyView() {
   const look = ls.find(([label]) => label === lookEl.value)
   // Faster = deferred lighting (~6x faster frames); labelled looks take the stronger AO of examples/cinematic's TotalSegmentator table.
   const labelled = look?.[2] !== 'none'
+  // Cinematic reads its materials from the SEG's own colormap; the table's interior alpha (lungs 25) would blank
+  // the lungs in 2D slices and legend swatches, so materials only in the full-canvas Render view.
+  const materials = segMaterials && cinematic && labelled && view === 'render'
+  const segMap = shown?.seg && nv.volumes.length > 1 ? `seg-${shown.seg.uid}${materials ? '-3d' : ''}` : ''
+  if (segMap && nv.volumes[1].colormap !== segMap) nv.setVolume(1, { colormap: segMap })
   if (look && cinematic) nv.volumeCinematic = { colormap: look[1](), labelMode: look[2], isDeferredLighting: modeEl.value !== 'cinematic-better', ao: labelled ? 0.9 : 0.6, aoRadiusMM: labelled ? 20 : 12 }
 }
 lookEl.onchange = applyView

@@ -76,4 +76,4 @@ Pages: `.github/workflows/pages.yml` builds, runs `bun test src` and `e2e/offlin
 
 ## Dependencies
 
-npm releases, pinned exactly: `@niivue/niivue` 1.0.0-rc.303, `@niivue/nv-ext-tile` 1.0.0-rc.216 (`next` tag), `@niivue/dcm2niix` 1.4.20261122-rc.1 (`rc` tag). dcm2niix `latest` (1.4.20261029) lacks the SEG sidecar's `FrameOfReferenceUID` and `ReferencedSeriesInstanceUID` array, so every SEG would fail the reference check in `src/main.ts`; nv-ext-tile rc.216 also requires dcm2niix ≥ 1.4.20261105-rc.3.
+npm releases, pinned exactly: `@niivue/niivue` 1.0.0-rc.308, `@niivue/nv-ext-tile` 1.0.0-rc.221 (`next` tag), `@niivue/dcm2niix` 1.4.20261122-rc.1 (`rc` tag). dcm2niix `latest` (1.4.20261029) lacks the SEG sidecar's `FrameOfReferenceUID` and `ReferencedSeriesInstanceUID` array, so every SEG would fail the reference check in `src/main.ts`; nv-ext-tile rc.221 also requires dcm2niix ≥ 1.4.20261105-rc.3.

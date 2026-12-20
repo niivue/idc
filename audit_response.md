@@ -60,3 +60,9 @@ Re-audit 2026-11-20: no actionable findings (menu recovery confirmed, including 
 - One offline check at 390 px (canvas fits, readout and credit whole): fails before (`false,true,true`), passes after, in Chromium and WebKit. It extends the round-14 width check rather than adding a scenario.
 - Not fixed (pre-existing, on main too): HTAN path switch under forced HTTP 503 shows a blank canvas until retries succeed; recovers on its own.
 - Codex limits stand: hosted Pages and Limited cart access unverified (after idc #1 merges / ask IDC). Real Safari was run locally on rc.308 (9/9 cases).
+
+## Round 16 (2026-12-20, Codex on 1945462..083f2c0)
+
+- **P2 Fix**: CT presets were only `hidden` on MR/PET; typing `L` on the focused menu picked Lung (−1350..150 on a 0–3 Philips MR, contrast gone). Options are now `disabled` too. Live Philips check extended with the keypress: `Lung,-1350` before, `robust,0` after.
+- **P3 Fix**: docs claimed a zero-excluded 2–98th percentile; NiiVue drops zeros from the rank count but keeps them in the histogram (Philips MR: nonzero p2/p98 0.544/1.885, viewer 0/1.884). Now "NiiVue robust range" (`robustMin..robustMax`); calculation unchanged.
+- Housekeeping: 083f2c0 had committed Codex's `audit_temp.md`; removed and excluded locally (squash merge keeps it off main).

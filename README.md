@@ -21,7 +21,7 @@ Static, read-only viewer for [Imaging Data Commons](https://portal.imaging.datac
 
 | Object | Support |
 |---|---|
-| CT, MR, PT, … with `regularly_spaced_3d_volume` | Axial, Sagittal, Coronal, A+C+S+R or Render, Window menu: DICOM window, robust range (NiiVue's 2–98th percentile; MR, PT, … open in it) and, for CT, OHIF's presets (CT opens in soft tissue W 400 C 40); colormap menu, clip plane menu; Cinematic 3D (the default mode; faster: deferred lighting; better: per-ray lighting) for CT (looks: labels via `cr_ct_mod` or skin + bone, soft tissue, skin + bone, bone, angio) and MR (transfer function fitted to the scan) |
+| CT, MR, PT, … with `regularly_spaced_3d_volume` | Axial, Sagittal, Coronal, A+C+S+R or Render, Window menu: DICOM window, NiiVue's robust range (MR, PT, … open in it) and, for CT, OHIF's presets (CT opens in soft tissue W 400 C 40); colormap menu, clip plane menu; Cinematic 3D (the default mode; faster: deferred lighting; better: per-ray lighting) for CT (looks: labels via `cr_ct_mod` or skin + bone, soft tissue, skin + bone, bone, angio) and MR (transfer function fitted to the scan) |
 | SEG, BINARY, non-overlapping | Label overlay: native legend (click box: hide/show; double-click: solo), opacity, outline; reference and FrameOfReference must match the image |
 | SM (slides): JPEG, JPEG 2000, JPEG-LS or uncompressed tiles | Tiled pan/zoom via DICOMweb; minimap; left drag pan, contrast box or zoom box (menu), right drag zoom box; picker for optical paths / focal planes |
 | SEG FRACTIONAL / LABELMAP, SEG on a slide | Via link: image shown, overlay refused with the reason (URL then names the image). In the selector: listed, not selectable |

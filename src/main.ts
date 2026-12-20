@@ -69,7 +69,7 @@ const customWindow = new Option('Custom window', 'custom')
 customWindow.disabled = true // shown when a drag sets the window, never picked
 const dicomOption = new Option('DICOM window', '')
 const ctOptions = Object.keys(CT_WINDOWS).map((k) => new Option(k, k))
-// NiiVue's robust range (2–98th percentile): MR's DICOM window often keeps the air noise visible.
+// NiiVue's robust range (robustMin..robustMax): MR's DICOM window often keeps the air noise visible.
 wlPresetEl.replaceChildren(dicomOption, new Option('Robust range', 'robust'), ...ctOptions, customWindow)
 let dicomCal: [number, number] = [0, 0] // the shown image's DICOM window (robust range when it has none that fits)
 let robustCal: [number, number] = [0, 0]
@@ -291,7 +291,7 @@ async function load(requested: string | undefined, ac: AbortController) {
       dicomOption.disabled = !fits
       // CT opens in OHIF's soft-tissue window, other modalities in the robust range (Chris); the menu restores the DICOM window.
       const ct = sel.base.modality === 'CT'
-      for (const o of ctOptions) o.hidden = !ct
+      for (const o of ctOptions) o.disabled = o.hidden = !ct // hidden alone: typing L still picks Lung
       wlPresetEl.value = ct ? 'Soft tissue' : 'robust'
       ;[vol.calMin, vol.calMax] = presetCal(wlPresetEl.value)!
       showCanvas(false) // leaving a slide only once the new image is ready

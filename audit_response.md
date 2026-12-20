@@ -52,3 +52,11 @@ Declined: dropping the post-install abort check entirely (needed: no await follo
 | 1 | P2 failed study lookup leaves the Series menu empty | **Fixed** | `src/main.ts` installs the placeholder, examples and Custom UID before URL validation and lookup; success replaces them with This study + examples. `e2e/offline.mjs` adds a missing-study check (fails without the fix: 0 options; passes with it: 10). Build, 4 unit tests, 6/6 offline checks pass. |
 
 Re-audit 2026-11-20: no actionable findings (menu recovery confirmed, including a second Custom UID after a failed lookup).
+
+## Round 15 (2026-12-20, Codex on 3a48f2d..01dd96d)
+
+- **P2 Fix**: at 390 px the footer cut the readout ("40 Liver") and the SEG DOI link: CC BY attribution must stay readable. `#loc` and `#credit` no longer shrink; only `#status` truncates (with its tooltip); the bar scrolls horizontally on narrow screens (scrollbar hidden to keep one line).
+- **P3 Fix**: the header's series picker set its minimum width (396 px at a 390 px viewport); `header { min-width: 0 }`, as the footer in round 14.
+- One offline check at 390 px (canvas fits, readout and credit whole): fails before (`false,true,true`), passes after, in Chromium and WebKit. It extends the round-14 width check rather than adding a scenario.
+- Not fixed (pre-existing, on main too): HTAN path switch under forced HTTP 503 shows a blank canvas until retries succeed; recovers on its own.
+- Codex limits stand: hosted Pages and Limited cart access unverified (after idc #1 merges / ask IDC). Real Safari was run locally on rc.308 (9/9 cases).

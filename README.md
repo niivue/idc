@@ -28,7 +28,7 @@ Static, read-only viewer for [Imaging Data Commons](https://portal.imaging.datac
 | Overlapping BINARY SEG | Overlay fails with dcm2niix's error; image stays |
 | 2D images (CR, DX, MG, US), localizers, irregular series, SR, RTSTRUCT, … | Listed, not selectable, with the reason (a 2D-only study opens to "No viewable series in this study") |
 
-Window width/centre is shown over the image (lower left, as OHIF). A one-line status bar at the bottom shows the pointer position and value (slide: pixel sample; the crosshair's when the pointer leaves) with the SEG label on the left, then load progress, the segment count and errors, and the licence and source DOI of the image and the SEG on the right. Large SM objects in S3 have no frame offset table, which is why slides come from the DICOMweb proxy.
+Window width/centre is shown over the image (lower left, as OHIF). A one-line status bar at the bottom shows the pointer position and value (slide: pixel sample; the crosshair's when the pointer leaves) with the SEG label on the left, then load progress, the segment count and errors, and the licence and source DOI of the image and the SEG on the right (on a narrow screen the bar scrolls; only the status is shortened). Large SM objects in S3 have no frame offset table, which is why slides come from the DICOMweb proxy.
 
 ## Slide metadata and the effective manifest
 

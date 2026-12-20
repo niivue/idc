@@ -53,6 +53,15 @@ const widths = await page.evaluate(() => {
 })
 const [mainBefore, mainAfter, viewport] = widths.split(',').map(Number)
 check(mainAfter === mainBefore && mainAfter <= viewport, `a long status keeps the canvas width (${widths})`)
+// Codex round 15: at phone width the header must not widen the canvas, nor the bar cut the readout or the CC BY links.
+const size = page.viewportSize()
+await page.setViewportSize({ width: 390, height: size.height })
+const narrow = await page.evaluate(() => {
+  const cut = (id) => { const e = document.getElementById(id); return e.scrollWidth > e.clientWidth }
+  return [document.querySelector('main').getBoundingClientRect().width <= innerWidth, cut('loc'), cut('credit')].join()
+})
+check(narrow === 'true,false,false', `at 390 px the canvas fits and readout and credit are whole (${narrow})`)
+await page.setViewportSize(size)
 await page.selectOption('#wlPreset', 'Lung')
 const lung = await page.evaluate(() => [nv.volumes[0].calMin, nv.volumes[0].calMax, document.getElementById('wl').textContent].join())
 check(lung === '-1350,150,W 1500  C -600', `CT window preset sets the window and its readout (${lung})`)

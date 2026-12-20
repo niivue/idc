@@ -10,8 +10,11 @@ export type Segment = {
 }
 
 const code = (c?: Code) => (c ? `${c.CodingSchemeDesignator}:${c.CodeValue}` : '')
+// No type code (e.g. a Long Code Value dcm2niix omits): no concept, so no lookup (the table's background row has code '').
 const conceptOf = (s: Segment) =>
-  [code(s.SegmentedPropertyTypeCode), code(s.SegmentedPropertyTypeModifierCode)].filter(Boolean).join('/')
+  s.SegmentedPropertyTypeCode
+    ? [code(s.SegmentedPropertyTypeCode), code(s.SegmentedPropertyTypeModifierCode)].filter(Boolean).join('/')
+    : undefined
 
 // ponytail: soft-tissue material for segments the table lacks (e.g. TotalSegmentator v1 heart chambers).
 const DEFAULT = { A: 220, S: 190, lo: -40, hi: 20, surface: 200 }
@@ -33,7 +36,10 @@ const fallbackRGB = (i: number): [number, number, number] => {
  */
 export function segColormaps(segs: Segment[], materials: ColorMap | null) {
   const index = new Map(materials?.codes?.map((c, i) => [c, i]))
-  const rows = segs.map((s) => index.get(conceptOf(s)))
+  const rows = segs.map((s) => {
+    const c = conceptOf(s)
+    return c === undefined ? undefined : index.get(c)
+  })
   const pick = (key: keyof typeof DEFAULT) => [
     0,
     ...rows.map((i) => (i === undefined ? DEFAULT[key] : ((materials?.[key] as number[] | undefined)?.[i] ?? DEFAULT[key]))),

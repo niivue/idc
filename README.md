@@ -11,27 +11,28 @@ Static, read-only viewer for [Imaging Data Commons](https://portal.imaging.datac
 ```
 ?StudyInstanceUIDs=<study>                                  image + one auto-selected SEG
 ?StudyInstanceUIDs=<study>&SeriesInstanceUIDs=<series>      that series (a SEG brings its image)
+&view=axial|sagittal|coronal|render                        optional view (default A+C+S+R)
+&mode=classic|cinematic-better                              optional 3D render mode for A+C+S+R and Render (default cinematic)
 ```
 
-`seriesInstanceUID` is accepted as an alias. One study and one series per link. An agent that found a UID through IDC discovery can build this link directly. See IDC's [AI assistants and agents](https://learn.canceridc.dev/ai-assistants/agents) guide for its MCP server (`https://api.imaging.datacommons.cancer.gov/mcp`), agent skill, idc-index and the v3 REST/SQL API.
+`seriesInstanceUID` is accepted as an alias. The View and Mode menus write `view=` and `mode=` into the URL, so a copied link reopens the same view; Cinematic is offered for CT and MR, otherwise the mode falls back to Classic. One study and one series per link. An agent that found a UID through IDC discovery can build this link directly. See IDC's [AI assistants and agents](https://learn.canceridc.dev/ai-assistants/agents) guide for its MCP server (`https://api.imaging.datacommons.cancer.gov/mcp`), agent skill, idc-index and the v3 REST/SQL API.
 
 ## What is shown
 
 | Object | Support |
 |---|---|
-| CT, MR, PT, … with `regularly_spaced_3d_volume` | Multiplanar + 3D, DICOM window, optional cinematic 3D (CT, WebGPU) |
+| CT, MR, PT, … with `regularly_spaced_3d_volume` | Axial, Sagittal, Coronal, A+C+S+R or Render, Window menu: DICOM window, NiiVue's robust range (MR, PT, … open in it) and, for CT, OHIF's presets (CT opens in soft tissue W 400 C 40); colormap menu, clip plane menu; Cinematic 3D (the default mode; faster: deferred lighting; better: per-ray lighting) for CT (looks: labels via `cr_ct_mod` or skin + bone, soft tissue, skin + bone, bone, angio) and MR (transfer function fitted to the scan) |
 | SEG, BINARY, non-overlapping | Label overlay: native legend (click box: hide/show; double-click: solo), opacity, outline; reference and FrameOfReference must match the image |
-| SM (slides), compressed tiles (JPEG, JPEG 2000, JPEG-LS) | Tiled pan/zoom via DICOMweb; picker for optical paths / focal planes |
+| SM (slides): JPEG, JPEG 2000, JPEG-LS or uncompressed tiles | Tiled pan/zoom via DICOMweb; minimap; left drag pan, contrast box or zoom box (menu), right drag zoom box; picker for optical paths / focal planes |
 | SEG FRACTIONAL / LABELMAP, SEG on a slide | Via link: image shown, overlay refused with the reason (URL then names the image). In the selector: listed, not selectable |
 | Overlapping BINARY SEG | Overlay fails with dcm2niix's error; image stays |
-| SM with uncompressed frames | Refused (nv-ext-tile indexes compressed tiles only) |
-| Localizers, irregular series, SR, RTSTRUCT, … | Listed, not selectable, with the reason |
+| 2D images (CR, DX, MG, US), localizers, irregular series, SR, RTSTRUCT, … | Listed, not selectable, with the reason (a 2D-only study opens to "No viewable series in this study") |
 
-Licence and source DOI are shown for the image and the SEG. Large SM objects in S3 have no frame offset table, which is why slides come from the DICOMweb proxy.
+Window width/centre is shown over the image (lower left, as OHIF). A one-line status bar at the bottom shows the pointer position and value (slide: pixel sample; the crosshair's when the pointer leaves) with the SEG label on the left, then load progress, the segment count and errors, and the licence and source DOI of the image and the SEG on the right (on a narrow screen the bar scrolls; only the status is shortened). Large SM objects in S3 have no frame offset table, which is why slides come from the DICOMweb proxy.
 
 ## Slide metadata and the effective manifest
 
-DICOM WSI has no required separate manifest, and the first DICOM instance is not a master index. Each instance describes its own frames; a slide's resolution levels and tiles can span several instances. This organization is independent of pixel compression (this viewer currently supports compressed frames only).
+DICOM WSI has no required separate manifest, and the first DICOM instance is not a master index. Each instance describes its own frames; a slide's resolution levels and tiles can span several instances. This organization is independent of pixel compression.
 
 Fetch metadata for **all instances in the series** with `GET <DICOMweb-base>/studies/<studyUID>/series/<seriesUID>/metadata`. For IDC, using the chosen `studyUid` and `seriesUid`:
 
@@ -71,20 +72,8 @@ Browser checks (Playwright; need a running server, URL as argument, default `htt
 
 `tools/verify_seg.py` decodes a SEG independently (pydicom) and compares it with dcm2niix's label NIfTI in patient space; `tools/seg_points.py` and `tools/make_fixture.py` build the e2e fixtures (Python: numpy, pydicom, nibabel, scipy, highdicom). The anchor DICOM and conversions they read live in the gitignored `data/`.
 
-Pages: `.github/workflows/pages.yml` builds and deploys on push to `main` (https://niivue.github.io/idc/).
+Pages: `.github/workflows/pages.yml` builds, runs `bun test src` and `e2e/offline.mjs` on the built `dist/`, and deploys on push to `main` (https://niivue.github.io/idc/).
 
-## Unreleased dependencies (`vendor/`)
+## Dependencies
 
-Until npm releases carry these changes, the app installs local builds:
-
-| File | sha256 | Source |
-|---|---|---|
-| `dcm2niix-8315639.tgz` | `51f5f433…82b5ce8f` | dcm2niix `idc/seg-refs` 8315639 (6e8c84f, 4843716, 8315639 on `development` 67379e8, SEG → label NIfTI): sidecar FrameOfReferenceUID and `ReferencedSeriesInstanceUID` array (every series in ReferencedSeriesSequence, incl. (0008,1200)) |
-| `niivue-de81ece0.tgz` | `52cd7393…6f6cf087` | mono `idc/seg-materials` (c9f52e55 + 794113f6): bundled `totalsegmentator` table, TotalSegmentator v2 `total` IDs, SNOMED codes, materials |
-| `nv-ext-tile-de81ece0.tgz` | `732bb709…d8bbc313` | same branch, de81ece0: WADO-RS JPEG tiles request their stored transfer syntax |
-
-Full hashes: `shasum -a 256 vendor/*.tgz`.
-
-Rebuild: dcm2niix `cd js && PIXI_PROJECT_ROOT=<checkout with built openjpeg-2.5.3> npm run build && npm pack` with emscripten 3.1.58 (pixi env; Homebrew emscripten 7 fails to link); mono `bun run build && bun pm pack` in `packages/niivue` and `packages/nv-ext-tile`. Rename the packs to `vendor/<pkg>-<commit>.tgz`, update `package.json`, run `bun install` (bun.lock integrity).
-
-Release order: npm releases must contain dcm2niix 8315639 (without it every SEG fails the reference check in `src/main.ts`, which expects the array), the mono table commits (else no 3D materials) and the nv-ext-tile fix (else Safari shows JPEG slides blank).
+npm releases, pinned exactly: `@niivue/niivue` 1.0.0-rc.308, `@niivue/nv-ext-tile` 1.0.0-rc.221 (`next` tag), `@niivue/dcm2niix` 1.4.20261122-rc.1 (`rc` tag). dcm2niix `latest` (1.4.20261029) lacks the SEG sidecar's `FrameOfReferenceUID` and `ReferencedSeriesInstanceUID` array, so every SEG would fail the reference check in `src/main.ts`; nv-ext-tile rc.221 also requires dcm2niix ≥ 1.4.20261105-rc.3.

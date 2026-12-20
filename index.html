@@ -8,8 +8,8 @@
     <style>
       :root { color-scheme: dark; --bg: #000; --bar: #1b1b1f; --fg: #e8e8ea; --muted: #9a9aa2; --line: #333338; --field: #2a2a30; --accent: #6ea8fe; }
       * { box-sizing: border-box; }
-      body { margin: 0; height: 100vh; display: grid; grid-template-rows: auto 1fr; background: var(--bg); color: var(--fg); font: 13px system-ui, sans-serif; }
-      header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 6px 10px; background: var(--bar); border-bottom: 1px solid var(--line); }
+      body { margin: 0; height: 100vh; display: grid; grid-template-rows: auto 1fr auto; background: var(--bg); color: var(--fg); font: 13px system-ui, sans-serif; }
+      header { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 6px 10px; background: var(--bar); border-bottom: 1px solid var(--line); }
       header label { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
       select { max-width: min(46ch, 100%); font: inherit; color: var(--fg); background: var(--field); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; }
       input[type='checkbox'], input[type='range'] { accent-color: var(--accent); }
@@ -17,12 +17,20 @@
       label:has(input:disabled) { color: var(--muted); }
       #segments { display: flex; align-items: center; gap: 14px; }
       [hidden] { display: none !important; }
-      #status { color: var(--muted); white-space: pre-wrap; min-width: 0; }
+      #status { flex: 1 1 0; min-width: 12ch; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
       #status.error { color: #ff7b72; }
-      #credit { color: var(--muted); font-size: 11px; margin-left: auto; }
+      /* One-line status bar: readout left, provenance right, never wrapped or cut (CC BY attribution); only the status truncates, a narrow screen scrolls the bar. */
+      footer { display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none; gap: 16px; padding: 2px 10px; background: var(--bar); border-top: 1px solid var(--line); font-size: 12px; white-space: nowrap; }
+      #loc { flex: none; font-family: ui-monospace, monospace; }
+      #credit { flex: none; color: var(--muted); }
       #credit a { color: var(--accent); }
       main { position: relative; min-width: 0; min-height: 0; }
       canvas { width: 100%; height: 100%; display: block; }
+      #volTools { display: contents; }
+      /* OHIF-style corner readouts over the image; never take pointer input. */
+      .corner { position: absolute; bottom: 6px; pointer-events: none; font: 12px ui-monospace, monospace; white-space: pre; color: #fff; background: rgb(0 0 0 / 0.6); padding: 2px 5px; border-radius: 3px; }
+      .corner:empty { display: none; }
+      #wl { left: 8px; }
     </style>
   </head>
   <body>
@@ -33,11 +41,40 @@
         <label>Opacity <input id="opacity" type="range" min="0" max="1" step="0.05" value="0.5" /></label>
         <label><input id="outline" type="checkbox" /> Outline</label>
       </div>
-      <label title="Path-traced 3D with per-structure materials (CT, WebGPU)"><input id="cinematic" type="checkbox" /> Cinematic</label>
-      <div id="status">Loading…</div>
-      <div id="credit"></div>
+      <span id="volTools">
+        <select id="view" disabled aria-label="View" title="Layout: one slice, A+C+S+R, or the 3D render">
+          <option value="axial">Axial</option>
+          <option value="coronal">Coronal</option>
+          <option value="sagittal">Sagittal</option>
+          <option value="multiplanar" selected>A+C+S+R</option>
+          <option value="render">Render</option>
+        </select>
+        <select id="mode" disabled aria-label="Render mode" title="3D render (A+C+S+R and Render): classic, or path-traced cinematic tinted by the segmentation (CT, MR)">
+          <option value="classic">Classic</option>
+          <option value="cinematic" selected title="Deferred lighting: fast, clean from the first frame">Cinematic (faster)</option>
+          <option value="cinematic-better" title="Lighting traced along each ray: more accurate shadows in translucent tissue, slower">Cinematic (better)</option>
+        </select>
+        <select id="clip" disabled aria-label="Clip plane" title="Cut the 3D render with one plane (keyboard: c cycles)">
+          <option value="none">Clip: none</option>
+          <option value="left">Clip: left</option>
+          <option value="right">Clip: right</option>
+          <option value="anterior">Clip: anterior</option>
+          <option value="posterior">Clip: posterior</option>
+          <option value="inferior">Clip: inferior</option>
+          <option value="superior">Clip: superior</option>
+        </select>
+        <select id="look" hidden aria-label="Cinematic look" title="Cinematic transfer function"></select>
+        <select id="cmap" aria-label="Colormap" title="Colormap of the image (2D slices and Render)"></select>
+        <select id="wlPreset" aria-label="Window preset" title="Window/level: DICOM, NiiVue robust range, CT presets"></select>
+      </span>
+      <select id="slideDrag" hidden aria-label="Left drag" title="Left drag on the slide (right drag: zoom box; middle drag: pan; wheel: zoom)">
+        <option value="pan">Left drag: pan</option>
+        <option value="contrast">Left drag: contrast box</option>
+        <option value="zoom">Left drag: zoom box</option>
+      </select>
     </header>
-    <main><canvas id="gl"></canvas><canvas id="slide" hidden></canvas></main>
+    <main><canvas id="gl"></canvas><canvas id="slide" hidden></canvas><div id="wl" class="corner"></div></main>
+    <footer><span id="loc"></span><span id="status" role="status">Loading…</span><span id="credit"></span></footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

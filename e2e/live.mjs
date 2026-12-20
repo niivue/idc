@@ -94,9 +94,10 @@ check(refused.startsWith(`${LUNG_CT}|1|Segmentation does not reference`), `misma
   await p4.waitForFunction(() => document.body.dataset.shown, null, { timeout: 300000 })
   const r = await p4.evaluate(() => [document.body.dataset.shown, nv.volumes.length, document.getElementById('status').textContent].join('|'))
   check(r === '1.3.6.1.4.1.14519.5.2.1.7695.2311.199207059153587286810160335300|1|Segmentation not shown: FRACTIONAL SEG not supported', `FRACTIONAL SEG link shows its base (${r.split('|')[2]})`)
-  // Its MR is Philips-scaled (stored 0–3000, slope 0.001): the DICOM window would show it black.
-  const w = await p4.evaluate(() => { const v = nv.volumes[0]; return [v.calMin, v.calMax, v.robustMin, v.robustMax] })
-  check(Math.min(w[1], w[3]) - Math.max(w[0], w[2]) >= 0.5 * (w[1] - w[0]), `FRACTIONAL base window fits its data (${w.map((x) => +x.toFixed(3)).join(', ')})`)
+  // Its MR is Philips-scaled (stored 0–3000, slope 0.001): the DICOM window would show it black, so MR opens
+  // in the robust range and the menu's DICOM item is disabled.
+  const w = await p4.evaluate(() => { const v = nv.volumes[0]; const m = document.getElementById('wlPreset'); return [v.calMin, v.calMax, v.robustMin, v.robustMax, m.value, m.options[0].disabled] })
+  check(w[0] === w[2] && w[1] === w[3] && w[4] === 'robust' && w[5], `MR opens in the robust range; the unfit DICOM window is disabled (${w.map((x) => (typeof x === 'number' ? +x.toFixed(3) : x)).join(', ')})`)
   await p4.close()
 }
 

@@ -67,8 +67,12 @@ const CT_WINDOWS: Record<string, [width: number, center: number]> = {
 }
 const customWindow = new Option('Custom window', 'custom')
 customWindow.disabled = true // shown when a drag sets the window, never picked
-wlPresetEl.replaceChildren(new Option('DICOM window', ''), ...Object.keys(CT_WINDOWS).map((k) => new Option(k, k)), customWindow)
-let dicomCal: [number, number] = [0, 0] // the shown image's initial window
+const dicomOption = new Option('DICOM window', '')
+const ctOptions = Object.keys(CT_WINDOWS).map((k) => new Option(k, k))
+// NiiVue's robust range (2–98th percentile): MR's DICOM window often keeps the air noise visible.
+wlPresetEl.replaceChildren(dicomOption, new Option('Robust range', 'robust'), ...ctOptions, customWindow)
+let dicomCal: [number, number] = [0, 0] // the shown image's DICOM window (robust range when it has none that fits)
+let robustCal: [number, number] = [0, 0]
 
 let study = ''
 let all: Series[] = []
@@ -159,10 +163,10 @@ slideDragEl.onchange = () => {
 // Readouts: window over the image (lower left, as OHIF); pointer/crosshair position and value in the footer.
 const num = (x: number) => String(Number(x.toPrecision(4)))
 const winText = (lo: number, hi: number) => `W ${num(hi - lo)}  C ${num((hi + lo) / 2)}`
-/** The window a preset value names ('' = the image's initial window). */
+/** The window a preset value names ('' = the DICOM window). */
 const presetCal = (k: string): [number, number] | undefined => {
   const p = CT_WINDOWS[k]
-  return p ? [p[1] - p[0] / 2, p[1] + p[0] / 2] : k === '' ? dicomCal : undefined
+  return p ? [p[1] - p[0] / 2, p[1] + p[0] / 2] : k === '' ? dicomCal : k === 'robust' ? robustCal : undefined
 }
 const showWindow = () => {
   const v = nv.volumes[0]
@@ -281,14 +285,15 @@ async function load(requested: string | undefined, ac: AbortController) {
       if (signal.aborted) return
       // A window in other units than the converted image (e.g. Philips MR scaled by 0.001) shows black;
       // a valid one, however narrow (metal), lies within the data range.
-      if (win && Math.min(win.calMax, vol.globalMax) - Math.max(win.calMin, vol.globalMin) < 0.01 * (win.calMax - win.calMin))
-        Object.assign(vol, { calMin: vol.robustMin, calMax: vol.robustMax })
-      dicomCal = [vol.calMin, vol.calMax]
-      // CT opens in OHIF's soft-tissue window (Chris); the menu's "DICOM window" restores the scanner's.
+      const fits = win && Math.min(win.calMax, vol.globalMax) - Math.max(win.calMin, vol.globalMin) >= 0.01 * (win.calMax - win.calMin)
+      robustCal = [vol.robustMin, vol.robustMax]
+      dicomCal = fits ? [win.calMin, win.calMax] : robustCal
+      dicomOption.disabled = !fits
+      // CT opens in OHIF's soft-tissue window, other modalities in the robust range (Chris); the menu restores the DICOM window.
       const ct = sel.base.modality === 'CT'
-      wlPresetEl.value = ct ? 'Soft tissue' : ''
-      if (ct) [vol.calMin, vol.calMax] = presetCal('Soft tissue')!
-      wlPresetEl.hidden = sel.base.modality !== 'CT'
+      for (const o of ctOptions) o.hidden = !ct
+      wlPresetEl.value = ct ? 'Soft tissue' : 'robust'
+      ;[vol.calMin, vol.calMax] = presetCal(wlPresetEl.value)!
       showCanvas(false) // leaving a slide only once the new image is ready
       await nv.loadVolumes([vol])
       rendered(timing, tr)
